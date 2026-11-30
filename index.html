@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Severe AH Survival Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a clinical research tool, calm and exact
+   IDEA a pharmacy label / lab report: flat emerald and pink blocks, black type, ruled rows
+   PICTURE three survival scales (0-100%) showing the original estimate shifting to the recalibrated one
+   COLOUR white ground, emerald #00a86b header block, pale pink #ffd6e0 result block, black ink; night #04140d
+   TYPE Schibsted Grotesk 800 for titles and results, 400/500 for text
+   LAYOUT laptop: inputs left, result block right (sticky); phone: title, result, inputs, slim sticky result bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#eef6f1);--soft:light-dark(#4b5550,#a9bdb2);--em:#00a86b;--emk:light-dark(#007a4e,#3fd69b);--pink:light-dark(#ffd6e0,#2a1a20);--pinkk:light-dark(#b3264d,#ff9fb7);--line:light-dark(#d9dedb,#1f3a2d);--field:light-dark(#ffffff,#0a2118);--track:light-dark(#ffffff,#123126)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--em);color:#04140d;padding-bottom:12px}
+header h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:68ch;font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,40px);align-items:start}
+form{display:grid;gap:22px}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0;padding:12px 0 0}
+legend{font-weight:700;font-size:17px;padding:0 0 6px}
+.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px 18px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.in{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:6px;background:var(--field)}
+.in:focus-within{border-color:var(--emk);box-shadow:0 0 0 3px color-mix(in srgb,var(--em) 30%,transparent)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;padding:10px 10px;min-height:44px;width:100%;outline:none}
+select{border:1.5px solid var(--line);border-radius:6px;background:var(--field)}
+select:focus{border-color:var(--emk);box-shadow:0 0 0 3px color-mix(in srgb,var(--em) 30%,transparent)}
+.u{flex:none;display:flex;align-items:center;padding:0 10px;color:var(--soft);font-size:14px;white-space:nowrap;border-left:1px solid var(--line)}
+.units{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-left:6px}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--emk);outline-offset:2px}
+.res{background:var(--pink);border-radius:10px;padding:clamp(18px,2.4vw,28px);position:sticky;top:16px}
+.res h2{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.res .sub{margin:0 0 14px;font-size:14px;color:var(--soft)}
+.score{padding:16px 0 18px;border-top:1.5px solid color-mix(in srgb,var(--ink) 75%,transparent)}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sname{font-weight:700;font-size:17px}
+.sval{font-size:14px;color:var(--soft);white-space:nowrap}
+.figs{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 10px}
+.fig2 b{display:block;font-weight:800;font-size:clamp(34px,4vw,46px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fig2 span{font-size:13px;color:var(--soft)}
+.fig2.up b{color:var(--emk)}
+.fig2.og b{color:var(--ink);opacity:.55}
+.track{position:relative;height:42px;margin:0 6px}
+.bar{position:absolute;left:0;right:0;top:17px;height:8px;border-radius:4px;background:var(--track);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.span{position:absolute;top:17px;height:8px;background:color-mix(in srgb,var(--em) 45%,transparent);border-radius:4px}
+.mk{position:absolute;top:13px;width:16px;height:16px;margin-left:-8px;border-radius:50%}
+.mk.up{background:var(--emk);border:2px solid var(--bg)}
+.mk.og{background:var(--pink);border:2.5px solid var(--ink);opacity:.8}
+.mk.alt{width:10px;height:10px;margin-left:-5px;top:16px;background:var(--ink);opacity:.45;border-radius:2px}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:0 6px}
+.need{font-size:14px;color:var(--pinkk);margin:4px 0 0}
+.det{font-size:14px;color:var(--soft);margin:6px 0 0}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:4px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.notes{border-top:2px solid var(--ink)}
+.notes .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:12px 40px}
+.notes h2{font-size:22px;font-weight:800;margin:0 0 6px}
+.notes h3{font-size:17px;margin:14px 0 4px}
+.notes p,.notes li{font-size:15px;max-width:70ch}
+.notes ul{padding-left:1.1em;margin:6px 0}
+details{border:1.5px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:4px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+.coef{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.coef th,.coef td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.coef td input{border:1.5px solid var(--line);border-radius:6px;max-width:9em;text-align:right;font-variant-numeric:tabular-nums}
+.warn{background:var(--em);color:#04140d;font-size:14px;padding:0 max(5vw,16px) 18px}.warn span{display:block;max-width:1240px;margin:0 auto;border-top:1px solid rgba(4,20,13,.35);padding-top:10px}
+.mini{display:none}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:static;order:-1}}
+@media(max-width:820px){.mini{display:flex;position:sticky;top:0;z-index:5;gap:14px;flex-wrap:wrap;justify-content:space-between;background:var(--ink);color:var(--bg);font-size:14px;padding:8px max(5vw,16px)}.mini b{font-weight:800}}
+@media(prefers-reduced-motion:no-preference){.mk,.span{transition:left .35s ease,width .35s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Severe AH 3-month survival calculator</h1>
+<p>Original and recalibrated 3-month survival from CLIF-C ACLF, Lille (day 7) and MELD, following Karapanagiotis et al., <i>Model updating and external validation of prognostication scores for 3-month survival in severe alcohol-associated hepatitis</i>.</p>
+</div></header>
+<div class="warn"><span>For research and educational use only. This tool is not a medical device and must not be used to make clinical decisions.</span></div>
+<div class="mini" id="mini" aria-hidden="true"></div>
+
+<main class="band"><div class="wrap grid">
+<form id="f" autocomplete="off" novalidate>
+  <div class="units">
+    <span>Bilirubin <span class="seg" data-u="bili"><button type="button" data-v="mg" aria-pressed="true">mg/dL</button><button type="button" data-v="um" aria-pressed="false">µmol/L</button></span></span>
+    <span>Creatinine <span class="seg" data-u="cr"><button type="button" data-v="mg" aria-pressed="true">mg/dL</button><button type="button" data-v="um" aria-pressed="false">µmol/L</button></span></span>
+  </div>
+  <fieldset><legend>Patient and day 0 bloods</legend><div class="rows">
+    <label for="age">Age<span class="in"><input id="age" inputmode="decimal"><span class="u">years</span></span></label>
+    <label for="bili0">Bilirubin, day 0<span class="in"><input id="bili0" inputmode="decimal"><span class="u bu">mg/dL</span></span></label>
+    <label for="cr">Creatinine<span class="in"><input id="cr" inputmode="decimal"><span class="u cu">mg/dL</span></span></label>
+    <label for="inr">INR<span class="in"><input id="inr" inputmode="decimal"></span></label>
+    <label for="pt">Prothrombin time<span class="in"><input id="pt" inputmode="decimal"><span class="u">s</span></span></label>
+    <label for="alb">Albumin<span class="in"><input id="alb" inputmode="decimal"><span class="u">g/L</span></span></label>
+    <label for="na">Sodium<span class="in"><input id="na" inputmode="decimal"><span class="u">mmol/L</span></span></label>
+    <label for="wbc">White cell count<span class="in"><input id="wbc" inputmode="decimal"><span class="u">×10⁹/L</span></span></label>
+  </div></fieldset>
+  <fieldset><legend>Day 7</legend><div class="rows">
+    <label for="bili7">Bilirubin, day 7<span class="in"><input id="bili7" inputmode="decimal"><span class="u bu">mg/dL</span></span></label>
+  </div></fieldset>
+  <fieldset><legend>Organ function (for CLIF-C ACLF)</legend><div class="rows">
+    <label for="he">Hepatic encephalopathy (West Haven)<select id="he"><option value="">Select</option><option value="0">Grade 0</option><option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="4">Grade 4</option></select></label>
+    <label for="map">Mean arterial pressure<select id="map"><option value="">Select</option><option value="1">≥ 70 mmHg</option><option value="2">&lt; 70 mmHg</option></select></label>
+  </div></fieldset>
+  <div class="btns"><button type="button" class="btn" id="ex">Load example patient</button><button type="button" class="btn" id="clr">Clear</button><button type="button" class="btn" id="cp">Copy results</button></div>
+  <p class="det" id="cpmsg" role="status"></p>
+</form>
+
+<section class="res" aria-live="polite">
+  <h2>Estimated 3-month survival</h2>
+  <p class="sub" id="who">Example patient (made up), loaded for illustration.</p>
+  <div id="out"></div>
+  <div class="key"><span><i style="background:var(--emk)"></i>Recalibrated</span><span><i style="border:2.5px solid var(--ink);opacity:.8"></i>Original</span><span><i style="background:var(--ink);opacity:.45;border-radius:2px"></i>MELD₁ / MELD₂</span></div>
+</section>
+</div></main>
+
+<section class="band notes"><div class="wrap">
+<h2>How it is calculated</h2>
+<div class="cols">
+<div>
+<h3>Recalibration</h3>
+<p>Each original score is updated by logistic intercept–slope recalibration fitted in STOPAH: updated score = α + β × original score, and 3-month survival = 1 / (1 + exp(−updated score)). For Lille, the original score is the linear predictor R.</p>
+<details><summary>Model coefficients (Table S2, rounded)</summary>
+<table class="coef"><thead><tr><th>Score</th><th>Intercept α</th><th>Slope β</th></tr></thead><tbody id="cb"></tbody></table>
+<p class="det">Table S2 reports two decimals. Replace these with the full-precision estimates from the fitted models before release. <button type="button" class="btn" id="cres" style="min-height:36px;margin-top:6px">Restore Table S2 values</button></p>
+</details>
+<h3>Original scores</h3>
+<ul>
+<li><b>Lille:</b> R = 3.19 − 0.101 × age + 0.147 × albumin (g/L) + 0.0165 × (bilirubin day 0 − day 7, µmol/L) − 0.206 × renal insufficiency (creatinine &gt; 1.3 mg/dL) − 0.0065 × bilirubin day 0 (µmol/L) − 0.0096 × prothrombin time (s). Lille score = exp(−R)/(1 + exp(−R)); original survival = 1/(1 + exp(−R)).</li>
+<li><b>MELD:</b> MELD-Na as in Supplementary equation S1. MELD₁ survival = 0.707^exp(0.1 × MELD − 1.127); MELD₂ survival = 0.98465^exp(0.1635 × (MELD − 10)).</li>
+<li><b>CLIF-C ACLF:</b> 10 × (0.33 × CLIF-OF + 0.04 × age + 0.63 × ln(WBC) − 2); survival = exp(−0.0079 × exp(0.0869 × CLIF-C ACLF)).</li>
+</ul>
+</div>
+<div>
+<h3>Modifications used in the paper</h3>
+<p>The CLIF-C ACLF score is calculated as in the cohort in which the recalibration was derived (STOPAH), where renal replacement therapy, vasopressor use and oxygenation were not recorded: the kidney sub-score uses creatinine only, the circulatory sub-score uses mean arterial pressure only (at most 2), and the respiratory sub-score is set to 3 for all patients. The original and recalibrated CLIF-C ACLF estimates apply to the score calculated this way.</p>
+<h3>Calculation details</h3>
+<ul>
+<li>MELD: laboratory values below 1 are set to 1, creatinine is capped at 4 mg/dL and sodium is bounded to 125–137 mmol/L; no aetiology term is added. MELD-Na is rounded to a whole number and constrained to 6–40.</li>
+<li>CLIF-OF thresholds follow Jalan et al. 2014: bilirubin &lt; 6, 6–12, ≥ 12 mg/dL; creatinine &lt; 2, 2–3.5, ≥ 3.5 mg/dL; HE grade 0, 1–2, 3–4; INR &lt; 2.0, 2.0–2.5, ≥ 2.5; mean arterial pressure ≥ 70 or &lt; 70 mmHg.</li>
+</ul>
+<h3>Scope</h3>
+<p>Derived in severe AH (mDF ≥ 32) in the STOPAH trial and validated in the Global AlcHep cohort. Estimates may not transfer to other populations or eras, and the model should be re-updated periodically.</p>
+<h3>Citation and source code</h3>
+<p>Karapanagiotis S, et al. Model updating and external validation of prognostication scores for 3-month survival in severe alcohol-associated hepatitis. <i>Communications Medicine</i> (in revision). Source code: link and DOI to be added on publication.</p>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+/*MATH*/
+const M={
+  BILI:17.1, CR:88.4,
+  coefDefault:{clif:[6.83,-0.12],lille:[1.04,0.35],meld:[3.72,-0.13]},
+  logistic:x=>1/(1+Math.exp(-x)),
+  lilleR(v){return 3.19-0.101*v.age+0.147*v.alb+0.0165*(v.bili0um-v.bili7um)-0.206*(v.crmg>1.3?1:0)-0.0065*v.bili0um-0.0096*v.pt},
+  meld(v){
+    const cl=x=>Math.max(1,x);
+    const cr=Math.min(4,cl(v.crmg)),b=cl(v.bilimg),inr=cl(v.inr);
+    // as in the analysis code: round to the nearest tenth, x10, MELD-Na if > 11, round to integer, constrain 6-40
+    let m=Math.round((0.957*Math.log(cr)+0.378*Math.log(b)+1.120*Math.log(inr))*10)/10*10;
+    if(m>11){const na=Math.min(137,Math.max(125,v.na));m=m+1.32*(137-na)-0.033*m*(137-na)}
+    m=Math.round(m);
+    return Math.min(40,Math.max(6,m));
+  },
+  meld1:m=>Math.pow(0.707,Math.exp(0.1*m-1.127)),
+  meld2:m=>Math.pow(0.98465,Math.exp(0.1635*(m-10))),
+  clifOF(v){
+    const liver=v.bilimg<6?1:v.bilimg<12?2:3;
+    const kid=v.crmg<2?1:v.crmg<3.5?2:3;
+    const brain=v.he===0?1:v.he<=2?2:3;
+    const coag=v.inr<2?1:v.inr<2.5?2:3;
+    // as in the derivation cohort (STOPAH): circulation from MAP only (max 2), respiration fixed at 3
+    const resp=3;
+    return {liver,kid,brain,coag,circ:v.map,resp,sum:liver+kid+brain+coag+v.map+resp};
+  },
+  clif(v,of){return 10*(0.33*of.sum+0.04*v.age+0.63*Math.log(v.wbc)-2)},
+  clifSurv:s=>Math.exp(-0.0079*Math.exp(0.0869*s)),
+  recal:(c,s)=>1/(1+Math.exp(-(c[0]+c[1]*s)))
+};
+/*END*/
+const $=id=>document.getElementById(id);
+const nums=['age','bili0','cr','inr','pt','alb','na','wbc','bili7'],sels=['he','map'];
+const unit={bili:'mg',cr:'mg'};
+let coef=JSON.parse(JSON.stringify(M.coefDefault));
+const example={age:'49',bili0:'17.9',cr:'1.0',inr:'1.9',pt:'21',alb:'26',na:'133',wbc:'10',bili7:'15.0',he:'0',map:'1'};
+const names={clif:'CLIF-C ACLF',lille:'Lille',meld:'MELD'};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+function num(id){const s=$(id).value.trim().replace(',','.');if(s==='')return null;const x=Number(s);return Number.isFinite(x)?x:NaN}
+function read(){
+  const r={},bad=[];
+  for(const k of nums){const x=num(k);r[k]=x;if(Number.isNaN(x))bad.push(k)}
+  for(const k of sels){r[k]=$(k).value===''?null:Number($(k).value)}
+  const bf=unit.bili==='mg'?1:1/M.BILI,cf=unit.cr==='mg'?1:1/M.CR;
+  const v={age:r.age,inr:r.inr,pt:r.pt,alb:r.alb,na:r.na,wbc:r.wbc,he:r.he,map:r.map,
+    bilimg:r.bili0==null?null:r.bili0*bf,crmg:r.cr==null?null:r.cr*cf};
+  v.bili0um=v.bilimg==null?null:v.bilimg*M.BILI;
+  v.bili7um=r.bili7==null?null:r.bili7*bf*M.BILI;
+  return {v,bad};
+}
+const pct=p=>Math.round(p*100)+'%';
+const label={age:'age',bilimg:'bilirubin day 0',bili7um:'bilirubin day 7',crmg:'creatinine',inr:'INR',pt:'prothrombin time',alb:'albumin',na:'sodium',wbc:'white cell count',he:'HE grade',map:'mean arterial pressure'};
+const needs={lille:['age','alb','bilimg','bili7um','crmg','pt'],meld:['crmg','bilimg','inr','na'],clif:['age','wbc','bilimg','crmg','he','inr','map']};
+function missing(v,k){return needs[k].filter(x=>v[x]==null||Number.isNaN(v[x])||(x==='wbc'&&v[x]<=0))}
+
+function compute(v){
+  const out={};
+  let m=missing(v,'lille');
+  if(!m.length){const R=M.lilleR(v);out.lille={score:R,txt:'R = '+R.toFixed(2)+' · Lille score '+(1-M.logistic(R)).toFixed(2),orig:M.logistic(R),up:M.recal(coef.lille,R)}}else out.lille={need:m};
+  m=missing(v,'meld');
+  if(!m.length){const s=M.meld(v);out.meld={score:s,txt:'MELD-Na '+s,orig:M.meld1(s),alt:[M.meld1(s),M.meld2(s)],up:M.recal(coef.meld,s),extra:'MELD₁ '+pct(M.meld1(s))+' · MELD₂ '+pct(M.meld2(s))}}else out.meld={need:m};
+  m=missing(v,'clif');
+  if(!m.length){const of=M.clifOF(v),s=M.clif(v,of);out.clif={score:s,txt:'Score '+s.toFixed(1)+' · CLIF-OF '+of.sum,orig:M.clifSurv(s),up:M.recal(coef.clif,s),extra:'Sub-scores: liver '+of.liver+', kidney '+of.kid+', brain '+of.brain+', coagulation '+of.coag+', circulation '+of.circ+', respiration '+of.resp+' (fixed)'}}else out.clif={need:m};
+  return out;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let last={};
+function render(){
+  const {v,bad}=read();
+  for(const k of nums)$(k).closest('.in').style.borderColor=bad.includes(k)?'var(--pinkk)':'';
+  const o=compute(v);last=o;
+  $('out').innerHTML=['clif','lille','meld'].map(k=>{
+    const r=o[k];
+    if(r.need)return `<div class="score"><div class="shead"><span class="sname">${names[k]}</span></div><p class="need">Needs ${esc(r.need.map(x=>label[x]).join(', '))}.</p></div>`;
+    const ps=k==='meld'?r.alt:[r.orig];const lo=Math.min(r.up,...ps),hi=Math.max(r.up,...ps);
+    const og=k==='meld'?r.alt.map(p=>`<span class="mk alt" style="left:${(p*100).toFixed(1)}%" title="${pct(p)}"></span>`).join(''):`<span class="mk og" style="left:${(r.orig*100).toFixed(1)}%"></span>`;
+    return `<div class="score"><div class="shead"><span class="sname">${names[k]}</span><span class="sval">${esc(r.txt)}</span></div>
+      <div class="figs"><div class="fig2 up"><b>${pct(r.up)}</b><span>recalibrated</span></div><div class="fig2 og"><b>${k==='meld'?esc(pct(r.alt[0])+' / '+pct(r.alt[1])):pct(r.orig)}</b><span>${k==='meld'?'original MELD₁ / MELD₂':'original'}</span></div></div>
+      <div class="track" role="img" aria-label="${names[k]}: recalibrated ${pct(r.up)}"><span class="bar"></span><span class="span" style="left:${(lo*100).toFixed(1)}%;width:${((hi-lo)*100).toFixed(1)}%"></span>${og}<span class="mk up" style="left:${(r.up*100).toFixed(1)}%"></span></div>
+      <div class="ax"><span>0%</span><span>50%</span><span>100%</span></div>
+      ${r.extra&&k==='clif'?`<p class="det">${esc(r.extra)}</p>`:''}</div>`}).join('');
+  $('mini').innerHTML=['clif','lille','meld'].map(k=>`<span>${names[k]} <b>${o[k].need?'–':pct(o[k].up)}</b></span>`).join('');
+  const st={units:{...unit},coef};for(const k of nums.concat(sels))st[k]=$(k).value;store.set('ahcalc',st);
+}
+function fill(d){for(const k of nums.concat(sels))$(k).value=d[k]??'';}
+function setUnit(kind,val,convert){
+  if(unit[kind]===val)return;
+  const ids=kind==='bili'?['bili0','bili7']:['cr'],f=kind==='bili'?M.BILI:M.CR;
+  if(convert)for(const id of ids){const x=num(id);if(x!=null&&!Number.isNaN(x))$(id).value=String(+(val==='um'?x*f:x/f).toFixed(val==='um'?0:2))}
+  unit[kind]=val;
+  document.querySelectorAll(`.seg[data-u=${kind}] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===val));
+  document.querySelectorAll(kind==='bili'?'.bu':'.cu').forEach(s=>s.textContent=val==='mg'?'mg/dL':'µmol/L');
+}
+function coefTable(){
+  $('cb').innerHTML=['clif','lille','meld'].map(k=>`<tr><td>${names[k]}</td><td><span class="in"><input id="a-${k}" inputmode="decimal" value="${coef[k][0]}" aria-label="${names[k]} intercept"></span></td><td><span class="in"><input id="b-${k}" inputmode="decimal" value="${coef[k][1]}" aria-label="${names[k]} slope"></span></td></tr>`).join('');
+  for(const k of ['clif','lille','meld'])for(const [i,p] of [[0,'a'],[1,'b']]){$(p+'-'+k).addEventListener('input',e=>{const x=Number(e.target.value);if(Number.isFinite(x)&&e.target.value.trim()!==''){coef[k][i]=x;render()}})}
+}
+document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(b){setUnit(s.dataset.u,b.dataset.v,true);render()}}));
+$('f').addEventListener('input',()=>{$('who').textContent='Values entered on this device.';render()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('ex').addEventListener('click',()=>{setUnit('bili','mg',false);setUnit('cr','mg',false);fill(example);$('who').textContent='Example patient (made up), loaded for illustration.';render()});
+$('clr').addEventListener('click',()=>{fill({});$('who').textContent='Enter values to see estimates.';render()});
+$('cres').addEventListener('click',()=>{coef=JSON.parse(JSON.stringify(M.coefDefault));coefTable();render()});
+$('cp').addEventListener('click',async()=>{
+  const t=['clif','lille','meld'].map(k=>{const r=last[k];return r.need?names[k]+': incomplete':names[k]+' ('+r.txt+'): original '+(k==='meld'?pct(r.alt[0])+' (MELD1) / '+pct(r.alt[1])+' (MELD2)':pct(r.orig))+', recalibrated '+pct(r.up)}).join('\n');
+  try{await navigator.clipboard.writeText('Estimated 3-month survival\n'+t);$('cpmsg').textContent='Copied.'}catch(e){$('cpmsg').textContent='Copy was blocked here; select the results text instead.'}
+});
+const saved=store.get('ahcalc');
+if(saved&&nums.some(k=>saved[k])){
+  if(saved.coef)coef=saved.coef;
+  setUnit('bili',saved.units?.bili||'mg',false);setUnit('cr',saved.units?.cr||'mg',false);fill(saved);$('who').textContent='Values entered on this device.';
+}else fill(example);
+coefTable();render();
+}
+</script>
+</body>
+</html>
