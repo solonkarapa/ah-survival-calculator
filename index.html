@@ -9,7 +9,7 @@
 <style>
 /* VOICE work: a clinical research tool, calm and exact
    IDEA a pharmacy label / lab report: flat emerald and pink blocks, black type, ruled rows
-   PICTURE three survival scales (0-100%) showing the original estimate shifting to the recalibrated one
+   PICTURE three survival scales (0-100%) showing the recalibrated estimate
    COLOUR white ground, emerald #00a86b header block, pale pink #ffd6e0 result block, black ink; night #04140d
    TYPE Schibsted Grotesk 800 for titles and results, 400/500 for text
    LAYOUT laptop: inputs left, result block right (sticky); phone: title, result, inputs, slim sticky result bar */
@@ -88,7 +88,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <body>
 <header class="band"><div class="wrap">
 <h1>Severe AH 3-month survival calculator</h1>
-<p>Original and recalibrated 3-month survival from CLIF-C ACLF, Lille (day 7) and MELD, following Karapanagiotis et al., <i>Model updating and external validation of prognostication scores for 3-month survival in severe alcohol-associated hepatitis</i>.</p>
+<p>Recalibrated 3-month survival from CLIF-C ACLF, Lille (day 7) and MELD, following Karapanagiotis et al., <i>Model updating and external validation of prognostication scores for 3-month survival in severe alcohol-associated hepatitis</i>.</p>
 </div></header>
 <div class="warn"><span>For research and educational use only. This tool is not a medical device and must not be used to make clinical decisions.</span></div>
 <div class="mini" id="mini" aria-hidden="true"></div>
@@ -121,10 +121,9 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 </form>
 
 <section class="res" aria-live="polite">
-  <h2>Estimated 3-month survival</h2>
+  <h2>Recalibrated 3-month survival</h2>
   <p class="sub" id="who">Example patient (made up), loaded for illustration.</p>
   <div id="out"></div>
-  <div class="key"><span><i style="background:var(--emk)"></i>Recalibrated</span><span><i style="border:2.5px solid var(--ink);opacity:.8"></i>Original</span><span><i style="background:var(--ink);opacity:.45;border-radius:2px"></i>MELD₁ / MELD₂</span></div>
 </section>
 </div></main>
 
@@ -138,16 +137,16 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <table class="coef"><thead><tr><th>Score</th><th>Intercept α</th><th>Slope β</th></tr></thead><tbody id="cb"></tbody></table>
 <p class="det">Table S2 reports two decimals. Replace these with the full-precision estimates from the fitted models before release. <button type="button" class="btn" id="cres" style="min-height:36px;margin-top:6px">Restore Table S2 values</button></p>
 </details>
-<h3>Original scores</h3>
+<h3>Score formulas</h3>
 <ul>
-<li><b>Lille:</b> R = 3.19 − 0.101 × age + 0.147 × albumin (g/L) + 0.0165 × (bilirubin day 0 − day 7, µmol/L) − 0.206 × renal insufficiency (creatinine &gt; 1.3 mg/dL) − 0.0065 × bilirubin day 0 (µmol/L) − 0.0096 × prothrombin time (s). Lille score = exp(−R)/(1 + exp(−R)); original survival = 1/(1 + exp(−R)).</li>
-<li><b>MELD:</b> MELD-Na as in Supplementary equation S1. MELD₁ survival = 0.707^exp(0.1 × MELD − 1.127); MELD₂ survival = 0.98465^exp(0.1635 × (MELD − 10)).</li>
-<li><b>CLIF-C ACLF:</b> 10 × (0.33 × CLIF-OF + 0.04 × age + 0.63 × ln(WBC) − 2); survival = exp(−0.0079 × exp(0.0869 × CLIF-C ACLF)).</li>
+<li><b>Lille:</b> R = 3.19 − 0.101 × age + 0.147 × albumin (g/L) + 0.0165 × (bilirubin day 0 − day 7, µmol/L) − 0.206 × renal insufficiency (creatinine &gt; 1.3 mg/dL) − 0.0065 × bilirubin day 0 (µmol/L) − 0.0096 × prothrombin time (s). Lille score = exp(−R)/(1 + exp(−R)).</li>
+<li><b>MELD:</b> MELD-Na as in Supplementary equation S1.</li>
+<li><b>CLIF-C ACLF:</b> 10 × (0.33 × CLIF-OF + 0.04 × age + 0.63 × ln(WBC) − 2).</li>
 </ul>
 </div>
 <div>
 <h3>Modifications used in the paper</h3>
-<p>The CLIF-C ACLF score is calculated as in the cohort in which the recalibration was derived (STOPAH), where renal replacement therapy, vasopressor use and oxygenation were not recorded: the kidney sub-score uses creatinine only, the circulatory sub-score uses mean arterial pressure only (at most 2), and the respiratory sub-score is set to 3 for all patients. The original and recalibrated CLIF-C ACLF estimates apply to the score calculated this way.</p>
+<p>The CLIF-C ACLF score is calculated as in the cohort in which the recalibration was derived (STOPAH), where renal replacement therapy, vasopressor use and oxygenation were not recorded: the kidney sub-score uses creatinine only, the circulatory sub-score uses mean arterial pressure only (at most 2), and the respiratory sub-score is set to 3 for all patients. The recalibrated CLIF-C ACLF estimate applies to the score calculated this way.</p>
 <h3>Calculation details</h3>
 <ul>
 <li>MELD: laboratory values below 1 are set to 1, creatinine is capped at 4 mg/dL and sodium is bounded to 125–137 mmol/L; no aetiology term is added. MELD-Na is rounded to a whole number and constrained to 6–40.</li>
@@ -222,11 +221,11 @@ function missing(v,k){return needs[k].filter(x=>v[x]==null||Number.isNaN(v[x])||
 function compute(v){
   const out={};
   let m=missing(v,'lille');
-  if(!m.length){const R=M.lilleR(v);out.lille={score:R,txt:'R = '+R.toFixed(2)+' · Lille score '+(1-M.logistic(R)).toFixed(2),orig:M.logistic(R),up:M.recal(coef.lille,R)}}else out.lille={need:m};
+  if(!m.length){const R=M.lilleR(v);out.lille={score:R,txt:'R = '+R.toFixed(2)+' · Lille score '+(1-M.logistic(R)).toFixed(2),up:M.recal(coef.lille,R)}}else out.lille={need:m};
   m=missing(v,'meld');
-  if(!m.length){const s=M.meld(v);out.meld={score:s,txt:'MELD-Na '+s,orig:M.meld1(s),alt:[M.meld1(s),M.meld2(s)],up:M.recal(coef.meld,s),extra:'MELD₁ '+pct(M.meld1(s))+' · MELD₂ '+pct(M.meld2(s))}}else out.meld={need:m};
+  if(!m.length){const s=M.meld(v);out.meld={score:s,txt:'MELD-Na '+s,up:M.recal(coef.meld,s)}}else out.meld={need:m};
   m=missing(v,'clif');
-  if(!m.length){const of=M.clifOF(v),s=M.clif(v,of);out.clif={score:s,txt:'Score '+s.toFixed(1)+' · CLIF-OF '+of.sum,orig:M.clifSurv(s),up:M.recal(coef.clif,s),extra:'Sub-scores: liver '+of.liver+', kidney '+of.kid+', brain '+of.brain+', coagulation '+of.coag+', circulation '+of.circ+', respiration '+of.resp+' (fixed)'}}else out.clif={need:m};
+  if(!m.length){const of=M.clifOF(v),s=M.clif(v,of);out.clif={score:s,txt:'Score '+s.toFixed(1)+' · CLIF-OF '+of.sum,up:M.recal(coef.clif,s),extra:'Sub-scores: liver '+of.liver+', kidney '+of.kid+', brain '+of.brain+', coagulation '+of.coag+', circulation '+of.circ+', respiration '+of.resp+' (fixed)'}}else out.clif={need:m};
   return out;
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,11 +237,9 @@ function render(){
   $('out').innerHTML=['clif','lille','meld'].map(k=>{
     const r=o[k];
     if(r.need)return `<div class="score"><div class="shead"><span class="sname">${names[k]}</span></div><p class="need">Needs ${esc(r.need.map(x=>label[x]).join(', '))}.</p></div>`;
-    const ps=k==='meld'?r.alt:[r.orig];const lo=Math.min(r.up,...ps),hi=Math.max(r.up,...ps);
-    const og=k==='meld'?r.alt.map(p=>`<span class="mk alt" style="left:${(p*100).toFixed(1)}%" title="${pct(p)}"></span>`).join(''):`<span class="mk og" style="left:${(r.orig*100).toFixed(1)}%"></span>`;
     return `<div class="score"><div class="shead"><span class="sname">${names[k]}</span><span class="sval">${esc(r.txt)}</span></div>
-      <div class="figs"><div class="fig2 up"><b>${pct(r.up)}</b><span>recalibrated</span></div><div class="fig2 og"><b>${k==='meld'?esc(pct(r.alt[0])+' / '+pct(r.alt[1])):pct(r.orig)}</b><span>${k==='meld'?'original MELD₁ / MELD₂':'original'}</span></div></div>
-      <div class="track" role="img" aria-label="${names[k]}: recalibrated ${pct(r.up)}"><span class="bar"></span><span class="span" style="left:${(lo*100).toFixed(1)}%;width:${((hi-lo)*100).toFixed(1)}%"></span>${og}<span class="mk up" style="left:${(r.up*100).toFixed(1)}%"></span></div>
+      <div class="figs"><div class="fig2 up"><b>${pct(r.up)}</b><span>3-month survival</span></div></div>
+      <div class="track" role="img" aria-label="${names[k]}: recalibrated 3-month survival ${pct(r.up)}"><span class="bar"></span><span class="span" style="left:0;width:${(r.up*100).toFixed(1)}%"></span><span class="mk up" style="left:${(r.up*100).toFixed(1)}%"></span></div>
       <div class="ax"><span>0%</span><span>50%</span><span>100%</span></div>
       ${r.extra&&k==='clif'?`<p class="det">${esc(r.extra)}</p>`:''}</div>`}).join('');
   $('mini').innerHTML=['clif','lille','meld'].map(k=>`<span>${names[k]} <b>${o[k].need?'–':pct(o[k].up)}</b></span>`).join('');
@@ -268,8 +265,8 @@ $('ex').addEventListener('click',()=>{setUnit('bili','mg',false);setUnit('cr','m
 $('clr').addEventListener('click',()=>{fill({});$('who').textContent='Enter values to see estimates.';render()});
 $('cres').addEventListener('click',()=>{coef=JSON.parse(JSON.stringify(M.coefDefault));coefTable();render()});
 $('cp').addEventListener('click',async()=>{
-  const t=['clif','lille','meld'].map(k=>{const r=last[k];return r.need?names[k]+': incomplete':names[k]+' ('+r.txt+'): original '+(k==='meld'?pct(r.alt[0])+' (MELD1) / '+pct(r.alt[1])+' (MELD2)':pct(r.orig))+', recalibrated '+pct(r.up)}).join('\n');
-  try{await navigator.clipboard.writeText('Estimated 3-month survival\n'+t);$('cpmsg').textContent='Copied.'}catch(e){$('cpmsg').textContent='Copy was blocked here; select the results text instead.'}
+  const t=['clif','lille','meld'].map(k=>{const r=last[k];return r.need?names[k]+': incomplete':names[k]+' ('+r.txt+'): '+pct(r.up)}).join('\n');
+  try{await navigator.clipboard.writeText('Recalibrated 3-month survival\n'+t);$('cpmsg').textContent='Copied.'}catch(e){$('cpmsg').textContent='Copy was blocked here; select the results text instead.'}
 });
 const saved=store.get('ahcalc');
 if(saved&&nums.some(k=>saved[k])){
